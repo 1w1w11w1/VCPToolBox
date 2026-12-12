@@ -14,7 +14,18 @@ let vaultDirectory;
 
 function trustPaths(root) {
     const configPath = path.join(root, 'config.env');
-    const selectors = scanDotenv(readConfig(configPath)).entries.filter(({ key }) => key.toUpperCase() === 'VCP_LOCAL_TRUST_DIR');
+    let configText;
+    try {
+        configText = readConfig(configPath);
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        throw Object.assign(new Error(
+            `[Server] 找不到配置文件: ${configPath}\n` +
+            '[Server] 请先执行: cp config.env.example config.env\n' +
+            '[Server] 然后填写 API_URL / API_Key / Key / AdminUsername / AdminPassword / VCP_Key'
+        ), { code: 'CONFIG_ENV_MISSING' });
+    }
+    const selectors = scanDotenv(configText).entries.filter(({ key }) => key.toUpperCase() === 'VCP_LOCAL_TRUST_DIR');
     if (selectors.length > 1) throw new Error('Duplicate VCP_LOCAL_TRUST_DIR in config.env');
     const vaultDir = selectors.length ? selectors[0].value : process.env.VCP_LOCAL_TRUST_DIR;
     return { vaultDir, configPath };
